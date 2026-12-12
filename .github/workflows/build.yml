@@ -395,10 +395,15 @@ jobs:
         shell: bash
         run: |
           F="${{ github.workspace }}/kernel/common/wild_defconfig.fragment"
+          # 先把已有同名行删掉，再追加唯一的关闭项，避免 Kleaf fragment 冲突
+          sed -i -E "/^CONFIG_KALLSYMS_ALL=/d; /^# CONFIG_KALLSYMS_ALL is not set/d" "$F"
+          sed -i -E "/^CONFIG_IKCONFIG=/d;    /^# CONFIG_IKCONFIG is not set/d" "$F"
+          sed -i -E "/^CONFIG_IKCONFIG_PROC=/d; /^# CONFIG_IKCONFIG_PROC is not set/d" "$F"
           echo "# CONFIG_KALLSYMS_ALL is not set" >> "$F"
           echo "# CONFIG_IKCONFIG is not set" >> "$F"
           echo "# CONFIG_IKCONFIG_PROC is not set" >> "$F"
           echo "--- fragment tail ---"; tail -6 "$F"
+
 
       - name: Apply Device-Specific Patches
         uses: ./.github/actions/apply-device-patches
