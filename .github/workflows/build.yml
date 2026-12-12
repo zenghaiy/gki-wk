@@ -391,6 +391,15 @@ jobs:
       #     kernel_version: ${{ inputs.kernel_version }}
       #     sublevel: ${{ steps.extract.outputs.sublevel }}
 
+      - name: Trim Image size for AVB window (local fork only)
+        shell: bash
+        run: |
+          F="${{ github.workspace }}/kernel/common/wild_defconfig.fragment"
+          echo "# CONFIG_KALLSYMS_ALL is not set" >> "$F"
+          echo "# CONFIG_IKCONFIG is not set" >> "$F"
+          echo "# CONFIG_IKCONFIG_PROC is not set" >> "$F"
+          echo "--- fragment tail ---"; tail -6 "$F"
+
       - name: Apply Device-Specific Patches
         uses: ./.github/actions/apply-device-patches
         with:
