@@ -435,6 +435,14 @@ jobs:
           echo "--- manet key lines ---"; grep -E "^CONFIG_(MODULE_SIG_ALL|KALLSYMS_ALL|DEBUG_INFO_BTF|IKCONFIG)=" "$F" | head -8
 
 
+      - name: Bypass module signature check (local fork only)
+        shell: bash
+        run: |
+          cd "${{ github.workspace }}/kernel/common"
+          F=kernel/module/signing.c; [ -f "$F" ] || F=kernel/module.c
+          sed -i '/^int module_sig_check(/{:a;n;/^{/!ba;s/^{/{\n\treturn 0; \/* sig bypass *\//}' "$F"
+          echo "== module_sig_check =="; grep -A 3 "^int module_sig_check" "$F" | head -8
+
       - name: Apply Device-Specific Patches
         uses: ./.github/actions/apply-device-patches
         with:
