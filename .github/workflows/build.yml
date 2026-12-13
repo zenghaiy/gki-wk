@@ -449,6 +449,10 @@ jobs:
             sed -i -E "/^CONFIG_${s}=/d; /^# CONFIG_${s} is not set/d" "$G" 2>/dev/null || true
             echo "# CONFIG_${s} is not set" >> "$G"
           done
+          # BTF=n 后这些依赖符号会消失，只能删不能写
+          for s in MODULE_ALLOW_BTF_MISMATCH; do
+            sed -i -E "/^CONFIG_${s}=/d; /^# CONFIG_${s} is not set/d" "$G" 2>/dev/null || true
+          done
           echo "== trim tail =="; tail -4 "$G"
 
       - name: Apply Device-Specific Patches
