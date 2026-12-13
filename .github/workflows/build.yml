@@ -405,6 +405,10 @@ jobs:
           want = {}
           for l in open(src, encoding='utf-8'):
               l = l.strip()
+              # 只注入正向赋值（=y/=m/="..."），跳过 "# ... is not set"
+              # 否则 choice 型符号（MODULE_SIG_SHA*）在最终 .config 里会整个消失，导致 Kleaf 校验失败
+              if not l.startswith('CONFIG_'):
+                  continue
               s = sym(l)
               if s:
                   want[s] = l
