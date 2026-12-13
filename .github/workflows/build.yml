@@ -391,17 +391,38 @@ jobs:
       #     kernel_version: ${{ inputs.kernel_version }}
       #     sublevel: ${{ steps.extract.outputs.sublevel }}
 
-      - name: Trim Image size for AVB window (local fork only)
+      - name: Apply manet stock config into fragment (local fork only)
         shell: bash
         run: |
           F="${{ github.workspace }}/kernel/common/wild_defconfig.fragment"
-          # 先把已有同名行删掉，再追加唯一的关闭项，避免 Kleaf fragment 冲突
-          # 只砍 IKCONFIG（纯文本，安全）；BTF 保留——上一轮关 BTF 的内核刷入起不来
-          sed -i -E "/^CONFIG_IKCONFIG=/d;    /^# CONFIG_IKCONFIG is not set/d" "$F"
-          sed -i -E "/^CONFIG_IKCONFIG_PROC=/d; /^# CONFIG_IKCONFIG_PROC is not set/d" "$F"
-          echo "# CONFIG_IKCONFIG is not set" >> "$F"
-          echo "# CONFIG_IKCONFIG_PROC is not set" >> "$F"
-          echo "--- fragment tail ---"; tail -6 "$F"
+          SRC="${{ github.workspace }}/config/manet_6.1.138.config"
+          python3 - "$F" "$SRC" <<'PY'
+          import re, sys
+          frag, src = sys.argv[1], sys.argv[2]
+          def sym(line):
+              m = re.match(r'(?:# )?(CONFIG_[A-Za-z0-9_]+)', line)
+              return m.group(1) if m else None
+          want = {}
+          for l in open(src, encoding='utf-8'):
+              l = l.strip()
+              s = sym(l)
+              if s:
+                  want[s] = l
+          # 体积：IKCONFIG 纯文本数据，关掉
+          want['CONFIG_IKCONFIG'] = '# CONFIG_IKCONFIG is not set'
+          want['CONFIG_IKCONFIG_PROC'] = '# CONFIG_IKCONFIG_PROC is not set'
+          out = []
+          for l in open(frag, encoding='utf-8'):
+              s = sym(l.strip())
+              if s in want:
+                  continue
+              out.append(l.rstrip('\n'))
+          out += [want[k] for k in want]
+          open(frag, 'w', encoding='utf-8', newline='\n').write('\n'.join(out) + '\n')
+          print('[+] fragment lines:', len(out), '/ manet symbols:', len(want))
+          PY
+          echo "--- fragment tail ---"; tail -4 "$F"
+          echo "--- manet key lines ---"; grep -E "^CONFIG_(MODULE_SIG_ALL|KALLSYMS_ALL|DEBUG_INFO_BTF|IKCONFIG)=" "$F" | head -8
 
 
       - name: Apply Device-Specific Patches
