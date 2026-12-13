@@ -450,6 +450,11 @@ jobs:
             sed -i -E "/^CONFIG_${s}=/d; /^# CONFIG_${s} is not set/d" "$G" 2>/dev/null || true
             echo "# CONFIG_${s} is not set" >> "$G"
           done
+          # FTRACE=n 后这些依赖符号在 Kconfig 里整个消失，必须从 fragment 里删掉（不能写 not set）
+          for s in BPF_EVENTS DYNAMIC_EVENTS PROBE_EVENTS TRACING_MAP SYNTH_EVENTS HIST_TRIGGERS \
+                   BPF_KPROBE_OVERRIDE KPROBE_EVENTS UPROBE_EVENTS TRACEPOINTS; do
+            sed -i -E "/^CONFIG_${s}=/d; /^# CONFIG_${s} is not set/d" "$G" 2>/dev/null || true
+          done
           echo "== trim tail =="; tail -6 "$G"
 
       - name: Apply Device-Specific Patches
