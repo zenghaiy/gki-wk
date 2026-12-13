@@ -396,13 +396,9 @@ jobs:
         run: |
           F="${{ github.workspace }}/kernel/common/wild_defconfig.fragment"
           # 先把已有同名行删掉，再追加唯一的关闭项，避免 Kleaf fragment 冲突
-          # 保留 KALLSYMS_ALL（SUSFS 的 kallsyms hook 依赖），改砍 BTF 段（在 Image 里占 1MB+）
-          sed -i -E "/^CONFIG_DEBUG_INFO_BTF=/d; /^# CONFIG_DEBUG_INFO_BTF is not set/d" "$F"
-          sed -i -E "/^CONFIG_DEBUG_INFO_BTF_MODULES=/d; /^# CONFIG_DEBUG_INFO_BTF_MODULES is not set/d" "$F"
+          # 只砍 IKCONFIG（纯文本，安全）；BTF 保留——上一轮关 BTF 的内核刷入起不来
           sed -i -E "/^CONFIG_IKCONFIG=/d;    /^# CONFIG_IKCONFIG is not set/d" "$F"
           sed -i -E "/^CONFIG_IKCONFIG_PROC=/d; /^# CONFIG_IKCONFIG_PROC is not set/d" "$F"
-          echo "# CONFIG_DEBUG_INFO_BTF is not set" >> "$F"
-          echo "# CONFIG_DEBUG_INFO_BTF_MODULES is not set" >> "$F"
           echo "# CONFIG_IKCONFIG is not set" >> "$F"
           echo "# CONFIG_IKCONFIG_PROC is not set" >> "$F"
           echo "--- fragment tail ---"; tail -6 "$F"
