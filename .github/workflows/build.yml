@@ -407,7 +407,7 @@ jobs:
           # 对它们注入 "# ... is not set" 会让 Kleaf 校验失败，必须跳过
           SKIP = _re.compile(r'^(CONFIG_(MODULE_SIG_SHA\d+|MODULE_SIG_KEY_TYPE_\w+|LTO_\w+|LTO_NONE|'
                              r'DEBUG_INFO_(NONE|DWARF\d*|REDUCED|COMPRESSED)|'
-                             r'ARM64_(4K|16K|64K)_PAGES|PREEMPT\w*|HZ(_\d+)?|'
+                             r'ARM64_(4K|16K|64K)_PAGES|PREEMPT\w*|HZ(_\d+)?|LTO(_CLANG)?(_THIN|_FULL)?|'
                              r'DEFAULT_\w+|CPU_FREQ_DEFAULT_GOV_\w+))$')
           want = {}
           for l in open(src, encoding='utf-8'):
