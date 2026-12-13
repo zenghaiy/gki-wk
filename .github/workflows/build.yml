@@ -442,20 +442,14 @@ jobs:
           F=kernel/module/signing.c; [ -f "$F" ] || F=kernel/module.c
           sed -i '/^int module_sig_check(/{:a;n;/^{/!ba;s/^{/{\n\treturn 0; \/* sig bypass *\//}' "$F"
           echo "== module_sig_check =="; grep -A 3 "^int module_sig_check" "$F" | head -8
-          # 体积：关掉 ftrace/tracing 一套（启动不需要 tracefs），把 KSU 的 370KB 挤回来
+          # 体积：关掉 BTF 段（Image 里占约 5.7MB）；不做 ftrace 裁剪，因为它会连带关掉
+          # ANDROID_VENDOR_HOOKS（vendor 模块强依赖），那是致命的
           G="${{ github.workspace }}/kernel/common/wild_defconfig.fragment"
-          for s in FTRACE FUNCTION_TRACER DYNAMIC_FTRACE FUNCTION_GRAPH_TRACER STACK_TRACER \
-                   TRACING IRQSOFF_TRACER SCHED_TRACER HWLAT_TRACER OSNOISE_TRACER \
-                   TRACER_SNAPSHOT TRACEPOINTS FTRACE_SYSCALLS KPROBE_EVENTS UPROBE_EVENTS; do
+          for s in DEBUG_INFO_BTF DEBUG_INFO_BTF_MODULES; do
             sed -i -E "/^CONFIG_${s}=/d; /^# CONFIG_${s} is not set/d" "$G" 2>/dev/null || true
             echo "# CONFIG_${s} is not set" >> "$G"
           done
-          # FTRACE=n 后这些依赖符号在 Kconfig 里整个消失，必须从 fragment 里删掉（不能写 not set）
-          for s in BPF_EVENTS DYNAMIC_EVENTS PROBE_EVENTS TRACING_MAP SYNTH_EVENTS HIST_TRIGGERS \
-                   BPF_KPROBE_OVERRIDE KPROBE_EVENTS UPROBE_EVENTS TRACEPOINTS; do
-            sed -i -E "/^CONFIG_${s}=/d; /^# CONFIG_${s} is not set/d" "$G" 2>/dev/null || true
-          done
-          echo "== trim tail =="; tail -6 "$G"
+          echo "== trim tail =="; tail -4 "$G"
 
       - name: Apply Device-Specific Patches
         uses: ./.github/actions/apply-device-patches
