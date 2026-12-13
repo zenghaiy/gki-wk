@@ -442,11 +442,15 @@ jobs:
           F=kernel/module/signing.c; [ -f "$F" ] || F=kernel/module.c
           sed -i '/^int module_sig_check(/{:a;n;/^{/!ba;s/^{/{\n\treturn 0; \/* sig bypass *\//}' "$F"
           echo "== module_sig_check =="; grep -A 3 "^int module_sig_check" "$F" | head -8
-          # 实验：关闭 CFI，验证"模块 CFI 类型哈希不匹配"这一假设
+          # 体积：关掉 ftrace/tracing 一套（启动不需要 tracefs），把 KSU 的 370KB 挤回来
           G="${{ github.workspace }}/kernel/common/wild_defconfig.fragment"
-          sed -i -E "/^CONFIG_CFI_CLANG=/d; /^# CONFIG_CFI_CLANG is not set/d" "$G" 2>/dev/null || true
-          echo "# CONFIG_CFI_CLANG is not set" >> "$G"
-          echo "== CFI =="; grep -c "CFI_CLANG" "$G" || true
+          for s in FTRACE FUNCTION_TRACER DYNAMIC_FTRACE FUNCTION_GRAPH_TRACER STACK_TRACER \
+                   TRACING IRQSOFF_TRACER SCHED_TRACER HWLAT_TRACER OSNOISE_TRACER \
+                   TRACER_SNAPSHOT TRACEPOINTS FTRACE_SYSCALLS KPROBE_EVENTS UPROBE_EVENTS; do
+            sed -i -E "/^CONFIG_${s}=/d; /^# CONFIG_${s} is not set/d" "$G" 2>/dev/null || true
+            echo "# CONFIG_${s} is not set" >> "$G"
+          done
+          echo "== trim tail =="; tail -6 "$G"
 
       - name: Apply Device-Specific Patches
         uses: ./.github/actions/apply-device-patches
