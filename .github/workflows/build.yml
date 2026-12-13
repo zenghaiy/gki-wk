@@ -402,16 +402,22 @@ jobs:
           def sym(line):
               m = re.match(r'(?:# )?(CONFIG_[A-Za-z0-9_]+)', line)
               return m.group(1) if m else None
+          import re as _re
+          # choice 型符号在最终 .config 里只剩被选中的那个，其余整条消失：
+          # 对它们注入 "# ... is not set" 会让 Kleaf 校验失败，必须跳过
+          SKIP = _re.compile(r'^(CONFIG_(MODULE_SIG_SHA\d+|MODULE_SIG_KEY_TYPE_\w+|LTO_\w+|LTO_NONE|'
+                             r'DEBUG_INFO_(NONE|DWARF\d*|REDUCED|COMPRESSED)|'
+                             r'ARM64_(4K|16K|64K)_PAGES|PREEMPT\w*|HZ(_\d+)?|'
+                             r'DEFAULT_\w+|CPU_FREQ_DEFAULT_GOV_\w+))$')
           want = {}
           for l in open(src, encoding='utf-8'):
               l = l.strip()
-              # 只注入正向赋值（=y/=m/="..."），跳过 "# ... is not set"
-              # 否则 choice 型符号（MODULE_SIG_SHA*）在最终 .config 里会整个消失，导致 Kleaf 校验失败
-              if not l.startswith('CONFIG_'):
-                  continue
               s = sym(l)
-              if s:
-                  want[s] = l
+              if not s or SKIP.match(s):
+                  continue
+              if l.startswith('# ') and not l.endswith('is not set'):
+                  continue
+              want[s] = l
           # 体积：IKCONFIG 纯文本数据，关掉
           want['CONFIG_IKCONFIG'] = '# CONFIG_IKCONFIG is not set'
           want['CONFIG_IKCONFIG_PROC'] = '# CONFIG_IKCONFIG_PROC is not set'
